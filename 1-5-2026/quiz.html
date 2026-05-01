@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quiz App</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #1e1e2e;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Each page section */
+  .page { display: none; width: 100%; max-width: 500px; padding: 20px; }
+  .page.active { display: block; }
+
+  /* Card box */
+  .card {
+    background: #2a2a3e;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+
+  h2 { font-size: 1.6rem; margin-bottom: 6px; color: #a78bfa; }
+  p  { color: #aaa; margin-bottom: 20px; font-size: 0.9rem; }
+
+  /* Input fields */
+  input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 14px;
+    border-radius: 8px;
+    border: 1.5px solid #444;
+    background: #1e1e2e;
+    color: #fff;
+    font-size: 0.95rem;
+  }
+  input:focus { outline: none; border-color: #a78bfa; }
+
+  /* Buttons */
+  button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.2s;
+  }
+  button:hover { opacity: 0.85; }
+
+  .btn-purple { background: #a78bfa; color: #fff; }
+  .btn-gray   { background: #3a3a50; color: #ccc; margin-top: 10px; }
+
+  /* Tab buttons for Login / Register */
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab {
+    flex: 1; padding: 10px;
+    border-radius: 8px; border: none;
+    background: #3a3a50; color: #aaa;
+    cursor: pointer; font-weight: 600;
+  }
+  .tab.active { background: #a78bfa; color: #fff; }
+
+  /* Message boxes */
+  .msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 12px;
+    font-size: 0.88rem;
+    display: none;
+  }
+  .msg.error   { background: rgba(255,100,100,0.15); color: #f87171; border: 1px solid #f87171; }
+  .msg.success { background: rgba(100,255,180,0.1);  color: #6ee7b7; border: 1px solid #6ee7b7; }
+
+  /* Level info cards on start screen */
+  .levels { display: flex; gap: 10px; margin: 20px 0; }
+  .level-box {
+    flex: 1; text-align: center;
+    background: #1e1e2e;
+    border-radius: 10px; padding: 14px 8px;
+    border: 1.5px solid #3a3a50;
+  }
+  .level-box .icon { font-size: 1.4rem; }
+  .level-box .name { font-weight: 700; font-size: 0.85rem; margin: 4px 0 2px; }
+  .level-box .info { color: #888; font-size: 0.72rem; }
+
+  /* Timer bar */
+  .timer-bar {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    background: #2a2a3e;
+    padding: 12px 20px;
+    border-bottom: 1px solid #3a3a50;
+  }
+  #timerDisplay {
+    font-size: 1.1rem; font-weight: 700;
+    color: #6ee7b7; letter-spacing: 1px;
+  }
+  #timerDisplay.warn { color: #fbbf24; }
+  #timerDisplay.danger { color: #f87171; }
+
+  #levelTag {
+    font-size: 0.8rem; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .easy-tag   { background: rgba(110,231,183,0.15); color: #6ee7b7; }
+  .medium-tag { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+  .hard-tag   { background: rgba(248,113,113,0.15); color: #f87171; }
+
+  /* Progress bar */
+  .progress-wrap { height: 4px; background: #3a3a50; }
+  .progress-fill { height: 100%; background: #a78bfa; transition: width 0.3s; }
+
+  /* Quiz body */
+  #quizPage { max-width: 600px; padding: 0; }
+  #quizPage.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .quiz-body {
+    flex: 1; padding: 30px 20px;
+    display: flex; flex-direction: column;
+    align-items: center;
+  }
+
+  .q-label {
+    align-self: flex-start;
+    color: #888; font-size: 0.8rem;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .question-box {
+    background: #2a2a3e;
+    border-radius: 14px; padding: 24px;
+    width: 100%; margin-bottom: 20px;
+    font-size: 1.1rem; font-weight: 600;
+    line-height: 1.5; color: #fff;
+    border: 1.5px solid #3a3a50;
+  }
+
+  /* Answer options */
+  .options { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt-btn {
+    background: #2a2a3e;
+    border: 1.5px solid #3a3a50;
+    color: #fff; border-radius: 10px;
+    padding: 14px 10px; font-size: 0.9rem;
+    text-align: left; cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: #a78bfa; background: rgba(167,139,250,0.1); }
+  .opt-btn.correct { border-color: #6ee7b7; background: rgba(110,231,183,0.12); color: #6ee7b7; }
+  .opt-btn.wrong   { border-color: #f87171; background: rgba(248,113,113,0.12); color: #f87171; }
+
+  .opt-key {
+    background: #1e1e2e; border: 1px solid #444;
+    border-radius: 6px; padding: 2px 7px;
+    font-size: 0.75rem; font-weight: 700; color: #888;
+    flex-shrink: 0;
+  }
+
+  #nextBtn { width: auto; padding: 12px 28px; margin-top: 20px; display: none; }
+
+  /* Result / congrats popup */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none; align-items: center;
+    justify-content: center; z-index: 999;
+  }
+  .overlay.show { display: flex; }
+
+  .popup {
+    background: #2a2a3e;
+    border-radius: 20px; padding: 40px 36px;
+    text-align: center; max-width: 420px; width: 90%;
+    border: 1.5px solid #3a3a50;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .popup .emoji { font-size: 3rem; margin-bottom: 12px; }
+  .popup h2 { color: #a78bfa; font-size: 1.8rem; margin-bottom: 6px; }
+  .popup .sub { color: #aaa; margin-bottom: 24px; }
+
+  .score-big {
+    font-size: 3.5rem; font-weight: 800;
+    color: #a78bfa; line-height: 1;
+  }
+  .score-sub { color: #aaa; font-size: 0.85rem; margin-bottom: 20px; }
+
+  .breakdown {
+    display: flex; gap: 10px;
+    justify-content: center; margin-bottom: 24px;
+  }
+  .bk-item {
+    flex: 1; background: #1e1e2e;
+    border-radius: 10px; padding: 12px 8px;
+    border: 1px solid #3a3a50;
+  }
+  .bk-item .bk-val { font-size: 1.2rem; font-weight: 700; }
+  .bk-item .bk-lbl { font-size: 0.7rem; color: #888; margin-top: 3px; }
+  .bk-easy   .bk-val { color: #6ee7b7; }
+  .bk-medium .bk-val { color: #fbbf24; }
+  .bk-hard   .bk-val { color: #f87171; }
+
+  .popup-btns { display: flex; gap: 10px; }
+  .popup-btns button { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE 1: LOGIN ===== -->
+<div id="loginPage" class="page active">
+  <div class="card">
+    <h2>Quiz App</h2>
+    <p>Login or register to start</p>
+
+    <!-- Tab buttons -->
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('loginForm', this)">Login</button>
+      <button class="tab"        onclick="showTab('registerForm', this)">Register</button>
+    </div>
+
+    <!-- Login form -->
+    <div id="loginForm">
+      <input type="text"     id="loginUser" placeholder="Username">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button class="btn-purple" onclick="login()">Login →</button>
+      <div class="msg error" id="loginErr"></div>
+    </div>
+
+    <!-- Register form -->
+    <div id="registerForm" style="display:none">
+      <input type="text"     id="regName" placeholder="Full Name">
+      <input type="text"     id="regUser" placeholder="Username">
+      <input type="password" id="regPass" placeholder="Password (min 6)">
+      <button class="btn-purple" onclick="register()">Create Account →</button>
+      <div class="msg error"   id="regErr"></div>
+      <div class="msg success" id="regOk"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE 2: START ===== -->
+<div id="startPage" class="page">
+  <div class="card">
+    <h2>Welcome, <span id="welcomeName"></span>! 👋</h2>
+    <p>Your random set is ready. 30 minutes total.</p>
+
+    <div class="levels">
+      <div class="level-box">
+        <div class="icon">🌱</div>
+        <div class="name" style="color:#6ee7b7">Easy</div>
+        <div class="info">3 questions · 6 min</div>
+      </div>
+      <div class="level-box">
+        <div class="icon">🔥</div>
+        <div class="name" style="color:#fbbf24">Medium</div>
+        <div class="info">3 questions · 9 min</div>
+      </div>
+      <div class="level-box">
+        <div class="icon">💀</div>
+        <div class="name" style="color:#f87171">Hard</div>
+        <div class="info">4 questions · 15 min</div>
+      </div>
+    </div>
+
+    <p style="color:#888;font-size:0.85rem">Set assigned: <strong id="setNum" style="color:#a78bfa"></strong></p>
+    <button class="btn-purple" onclick="startQuiz()">Start Quiz 🚀</button>
+    <button class="btn-gray"   onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<!-- ===== PAGE 3: QUIZ ===== -->
+<div id="quizPage" class="page">
+
+  <!-- Top bar with level tag and timer -->
+  <div class="timer-bar">
+    <span id="levelTag" class="easy-tag">Easy</span>
+    <span id="qNum" style="color:#aaa;font-size:0.88rem">Q 1 / 10</span>
+    <span>⏱ <span id="timerDisplay">30:00</span></span>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <!-- Quiz body -->
+  <div class="quiz-body">
+    <div class="q-label" id="qLabel">Easy · Q1 of 3</div>
+    <div class="question-box" id="questionText">Loading...</div>
+    <div class="options" id="optionsGrid"></div>
+    <button class="btn-purple" id="nextBtn" onclick="nextQuestion()">Next →</button>
+  </div>
+
+</div>
+
+<!-- ===== RESULT PAGE ===== -->
+<div id="resultPage" class="page">
+  <div class="card" id="resultContent"></div>
+</div>
+
+<!-- ===== CONGRATS POPUP ===== -->
+<div class="overlay" id="popup">
+  <div class="popup">
+    <div class="emoji">🎊</div>
+    <h2>Congratulations!</h2>
+    <div class="sub">Well done, <strong id="popName"></strong>!</div>
+
+    <div class="score-big" id="popScore">0</div>
+    <div class="score-sub">out of 10</div>
+
+    <div class="breakdown">
+      <div class="bk-item bk-easy">
+        <div class="bk-val" id="popEasy">0/3</div>
+        <div class="bk-lbl">Easy</div>
+      </div>
+      <div class="bk-item bk-medium">
+        <div class="bk-val" id="popMedium">0/3</div>
+        <div class="bk-lbl">Medium</div>
+      </div>
+      <div class="bk-item bk-hard">
+        <div class="bk-val" id="popHard">0/4</div>
+        <div class="bk-lbl">Hard</div>
+      </div>
+    </div>
+
+    <div class="popup-btns">
+      <button class="btn-purple" onclick="showResult()">See Details</button>
+      <button class="btn-gray"   onclick="playAgain()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// STEP 1 — QUESTION BANK (3 sets, easy=3, medium=3, hard=4)
+var sets = {
+  1: {
+    easy: [
+      { q: "Capital of France?",            opts: ["Berlin","Madrid","Paris","Rome"],      ans: 2 },
+      { q: "Red Planet?",                   opts: ["Jupiter","Mars","Venus","Saturn"],     ans: 1 },
+      { q: "Sides in a hexagon?",           opts: ["5","6","7","8"],                       ans: 1 }
+    ],
+    medium: [
+      { q: "Chemical symbol 'Au' is?",      opts: ["Silver","Aluminum","Gold","Argon"],   ans: 2 },
+      { q: "WW1 started in?",               opts: ["1910","1912","1914","1916"],           ans: 2 },
+      { q: "Square root of 144?",           opts: ["11","12","13","14"],                   ans: 1 }
+    ],
+    hard: [
+      { q: "Merge sort worst case?",        opts: ["O(n)","O(n log n)","O(n²)","O(log n)"], ans: 1 },
+      { q: "Who wrote Critique of Pure Reason?", opts: ["Hegel","Nietzsche","Kant","Locke"], ans: 2 },
+      { q: "Treaty of Westphalia ended?",   opts: ["100 Yrs War","30 Yrs War","7 Yrs War","Napoleonic"], ans: 1 },
+      { q: "Binary search complexity?",     opts: ["O(1)","O(n)","O(log n)","O(n²)"],    ans: 2 }
+    ]
+  },
+  2: {
+    easy: [
+      { q: "Largest ocean?",                opts: ["Atlantic","Indian","Arctic","Pacific"], ans: 3 },
+      { q: "Days in a leap year?",          opts: ["364","365","366","367"],               ans: 2 },
+      { q: "Blue + Yellow = ?",             opts: ["Purple","Orange","Green","Brown"],     ans: 2 }
+    ],
+    medium: [
+      { q: "Who painted Mona Lisa?",        opts: ["Raphael","Michelangelo","Da Vinci","Botticelli"], ans: 2 },
+      { q: "Speed of light (approx)?",      opts: ["200k km/s","300k km/s","400k km/s","150k km/s"], ans: 1 },
+      { q: "Which country invented paper?", opts: ["Egypt","India","China","Rome"],        ans: 2 }
+    ],
+    hard: [
+      { q: "Turing test evaluates?",        opts: ["Algorithm speed","Machine intelligence","Network security","Databases"], ans: 1 },
+      { q: "Subatomic particle with + charge?", opts: ["Neutron","Electron","Proton","Quark"], ans: 2 },
+      { q: "After 89 in Fibonacci?",        opts: ["133","144","155","166"],               ans: 1 },
+      { q: "2^10 = ?",                      opts: ["512","1024","2048","256"],             ans: 1 }
+    ]
+  },
+  3: {
+    easy: [
+      { q: "7 × 8 = ?",                    opts: ["54","56","58","62"],                   ans: 1 },
+      { q: "Plants absorb which gas?",      opts: ["Oxygen","Nitrogen","CO2","Hydrogen"], ans: 2 },
+      { q: "Hours in 2 days?",             opts: ["36","42","48","52"],                   ans: 2 }
+    ],
+    medium: [
+      { q: "RAM stands for?",               opts: ["Read Accessible Memory","Random Access Memory","Rapid App Memory","Read And Modify"], ans: 1 },
+      { q: "Smallest prime number?",        opts: ["0","1","2","3"],                       ans: 2 },
+      { q: "2024 Olympics city?",           opts: ["Tokyo","Los Angeles","Paris","Brisbane"], ans: 2 }
+    ],
+    hard: [
+      { q: "H2SO4 is?",                    opts: ["Hydrochloric","Nitric","Sulfuric","Carbonic"], ans: 2 },
+      { q: "ARPANET started in which decade?", opts: ["1950s","1960s","1970s","1980s"],  ans: 1 },
+      { q: "Fundamental theorem of arithmetic?", opts: ["Fermat","Fundamental Arith","Godel","Euclid"], ans: 1 },
+      { q: "Schrödinger equation describes?", opts: ["Photons only","Any quantum system","Electrons","Nuclei"], ans: 1 }
+    ]
+  }
+};
+
+// STEP 2 — STATE VARIABLES (things we track)
+var currentUser  = null;   
+var currentSet   = 1;      
+var questions    = [];     
+var qIndex       = 0;      
+var score        = { easy: 0, medium: 0, hard: 0 };  
+var timerID      = null;   
+var secondsLeft  = 1800;   
+
+
+// STEP 3 — PAGE SWITCHING (show one page, hide others)
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(function(p) {
+    p.classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+
+// STEP 4 — TAB SWITCHER (Login ↔ Register)
+
+function showTab(formId, btn) {
+  document.getElementById('loginForm').style.display    = 'none';
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById(formId).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  btn.classList.add('active');
+}
+
+
+// STEP 5 — REGISTER (save user to localStorage)
+
+function register() {
+  var name = document.getElementById('regName').value.trim();
+  var user = document.getElementById('regUser').value.trim();
+  var pass = document.getElementById('regPass').value;
+
+  document.getElementById('regErr').style.display = 'none';
+  document.getElementById('regOk').style.display  = 'none';
+
+  // Validation checks
+  if (!name || !user || !pass) {
+    showMsg('regErr', 'Please fill all fields.');
+    return;
+  }
+  if (pass.length < 6) {
+    showMsg('regErr', 'Password must be 6+ characters.');
+    return;
+  }
+
+  var users = JSON.parse(localStorage.getItem('users') || '{}');
+
+
+  if (users[user]) {
+    showMsg('regErr', 'Username already taken!');
+    return;
+  }
+
+  // Save new user
+  users[user] = { name: name, password: btoa(pass) };  // btoa = simple encoding
+  localStorage.setItem('users', JSON.stringify(users));
+
+  showMsg('regOk', '✓ Account created! Now login.');
+}
+
+
+// STEP 6 — LOGIN (check credentials)
+
+function login() {
+  var user = document.getElementById('loginUser').value.trim();
+  var pass = document.getElementById('loginPass').value;
+
+  document.getElementById('loginErr').style.display = 'none';
+
+  if (!user || !pass) {
+    showMsg('loginErr', 'Enter username and password.');
+    return;
+  }
+
+  var users = JSON.parse(localStorage.getItem('users') || '{}');
+
+  // Check if user exists and password matches
+  if (!users[user] || users[user].password !== btoa(pass)) {
+    showMsg('loginErr', 'Wrong username or password!');
+    return;
+  }
+
+  // Login success — save to session
+  currentUser = users[user];
+  localStorage.setItem('session', user);
+
+
+  currentSet = Math.floor(Math.random() * 3) + 1;
+
+  // Update start screen
+  document.getElementById('welcomeName').textContent = currentUser.name;
+  document.getElementById('setNum').textContent = 'Set #' + currentSet;
+
+  showPage('startPage');
+}
+
+// STEP 7 — LOGOUT
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('session');
+  showPage('loginPage');
+}
+
+// STEP 8 — BUILD QUESTIONS (combine easy + medium + hard)
+
+function buildQuestions() {
+  var s = sets[currentSet];
+  questions = [];
+  score = { easy: 0, medium: 0, hard: 0 };
+  qIndex = 0;
+
+  // Add level tag to each question, then combine all
+  s.easy.forEach(function(q)   { questions.push({ ...q, level: 'easy'   }); });
+  s.medium.forEach(function(q) { questions.push({ ...q, level: 'medium' }); });
+  s.hard.forEach(function(q)   { questions.push({ ...q, level: 'hard'   }); });
+}
+
+// STEP 9 — START QUIZ
+
+function startQuiz() {
+  buildQuestions();     
+  showPage('quizPage'); 
+  secondsLeft = 1800;   
+  startTimer();        
+  showQuestion();      
+}
+
+
+// STEP 10 — SHOW QUESTION (render current question on screen)
+
+function showQuestion() {
+  var q     = questions[qIndex];    
+  var total = questions.length;     
+  var level = q.level;
+
+  // --- Update level tag ---
+  var tag = document.getElementById('levelTag');
+  tag.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+  tag.className   = level + '-tag';
+
+  // --- Update question counter ---
+  document.getElementById('qNum').textContent = 'Q ' + (qIndex + 1) + ' / ' + total;
+
+  // Count how many questions exist for this level
+  var lvlQuestions = questions.filter(function(x) { return x.level === level; });
+  var lvlIndex = questions.slice(0, qIndex).filter(function(x) { return x.level === level; }).length + 1;
+  document.getElementById('qLabel').textContent =
+    level.charAt(0).toUpperCase() + level.slice(1) + ' · Q' + lvlIndex + ' of ' + lvlQuestions.length;
+
+  // --- Update progress bar ---
+  var percent = (qIndex / total) * 100;
+  document.getElementById('progressFill').style.width = percent + '%';
+
+  // --- Show question text ---
+  document.getElementById('questionText').textContent = q.q;
+
+  // --- Build answer options ---
+  var grid = document.getElementById('optionsGrid');
+  grid.innerHTML = ''; 
+  var keys = ['A', 'B', 'C', 'D'];
+
+  q.opts.forEach(function(option, i) {
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = '<span class="opt-key">' + keys[i] + '</span> ' + option;
+    btn.onclick = function() { checkAnswer(i, q.ans, level); };
+    grid.appendChild(btn);
+  });
+
+  // Hide next button until user answers
+  document.getElementById('nextBtn').style.display = 'none';
+}
+
+
+// STEP 11 — CHECK ANSWER
+
+function checkAnswer(chosen, correct, level) {
+  var btns = document.querySelectorAll('.opt-btn');
+
+  // Disable all buttons so user can't click again
+  btns.forEach(function(b) { b.disabled = true; });
+
+  // Highlight correct answer green
+  btns[correct].classList.add('correct');
+
+  // If wrong — highlight chosen answer red
+  if (chosen !== correct) {
+    btns[chosen].classList.add('wrong');
+  } else {
+    // Correct! Add to score
+    score[level]++;
+  }
+
+  // Show next button
+  document.getElementById('nextBtn').style.display = 'inline-block';
+}
+
+
+// STEP 12 — NEXT QUESTION
+
+function nextQuestion() {
+  qIndex++; 
+
+  if (qIndex >= questions.length) {
+    finishQuiz(); 
+  } else {
+    showQuestion(); 
+  }
+}
+
+
+// STEP 13 — TIMER
+
+function startTimer() {
+  clearInterval(timerID); 
+  updateTimerDisplay();   
+
+  timerID = setInterval(function() {
+    secondsLeft--;
+    updateTimerDisplay();
+
+    // Time's up!
+    if (secondsLeft <= 0) {
+      clearInterval(timerID);
+      finishQuiz();
+    }
+  }, 1000); 
+}
+
+function updateTimerDisplay() {
+  var mins = Math.floor(secondsLeft / 60);
+  var secs = secondsLeft % 60;
+
+  // Format as MM:SS (e.g. 09:05)
+  var display = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+  var el = document.getElementById('timerDisplay');
+  el.textContent = display;
+
+  // Change color based on time left
+  if (secondsLeft < 60)       el.className = 'danger';
+  else if (secondsLeft < 300) el.className = 'warn';
+  else                         el.className = '';
+}
+
+
+// STEP 14 — FINISH QUIZ (show popup)
+
+function finishQuiz() {
+  clearInterval(timerID);
+
+  var total = score.easy + score.medium + score.hard; // total score out of 10
+
+  // Fill popup details
+  document.getElementById('popName').textContent   = currentUser.name;
+  document.getElementById('popScore').textContent  = total;
+  document.getElementById('popEasy').textContent   = score.easy   + '/3';
+  document.getElementById('popMedium').textContent = score.medium + '/3';
+  document.getElementById('popHard').textContent   = score.hard   + '/4';
+
+  // Save score to localStorage
+  var allScores = JSON.parse(localStorage.getItem('scores') || '{}');
+  if (!allScores[currentUser.name]) allScores[currentUser.name] = [];
+  allScores[currentUser.name].push({ total: total, set: currentSet, date: new Date().toLocaleDateString() });
+  localStorage.setItem('scores', JSON.stringify(allScores));
+
+  // Show congratulations popup
+  document.getElementById('popup').classList.add('show');
+}
+
+
+// STEP 15 — SHOW RESULT PAGE (after closing popup)
+
+function showResult() {
+  document.getElementById('popup').classList.remove('show');
+
+  var total = score.easy + score.medium + score.hard;
+  var pct   = Math.round((total / 10) * 100);
+  var grade = pct >= 90 ? '🏆 Outstanding!' : pct >= 70 ? '⭐ Great Job!' : pct >= 50 ? '👍 Good Effort!' : '💪 Keep Practicing!';
+
+  document.getElementById('resultContent').innerHTML =
+    '<h2 style="color: #a78bfa;margin-bottom:6px">' + grade + '</h2>' +
+    '<p style="color:#aaa;margin-bottom:20px">' + currentUser.name + ' — Set #' + currentSet + '</p>' +
+    '<div style="font-size:3rem;font-weight:800;color:#a78bfa;margin-bottom:4px">' + total + '/10</div>' +
+    '<div style="color:#aaa;margin-bottom:20px">Accuracy: ' + pct + '%</div>' +
+    '<div style="display:flex;gap:10px;margin-bottom:24px">' +
+      '<div style="flex:1;background:#1e1e2e;border-radius:10px;padding:14px;border:1px solid #3a3a50">' +
+        '<div style="color:#6ee7b7;font-size:1.3rem;font-weight:700">' + score.easy + '/3</div>' +
+        '<div style="color:#888;font-size:0.75rem">Easy</div>' +
+      '</div>' +
+      '<div style="flex:1;background:#1e1e2e;border-radius:10px;padding:14px;border:1px solid #3a3a50">' +
+        '<div style="color:#fbbf24;font-size:1.3rem;font-weight:700">' + score.medium + '/3</div>' +
+        '<div style="color:#888;font-size:0.75rem">Medium</div>' +
+      '</div>' +
+      '<div style="flex:1;background:#1e1e2e;border-radius:10px;padding:14px;border:1px solid #3a3a50">' +
+        '<div style="color:#f87171;font-size:1.3rem;font-weight:700">' + score.hard + '/4</div>' +
+        '<div style="color:#888;font-size:0.75rem">Hard</div>' +
+      '</div>' +
+    '</div>' +
+    '<button class="btn-purple" onclick="playAgain()" style="margin-bottom:10px">Play Again 🔄</button>' +
+    '<button class="btn-gray"   onclick="logout()">Logout</button>';
+
+  showPage('resultPage');
+}
+
+
+// STEP 16 — PLAY AGAIN
+
+function playAgain() {
+  document.getElementById('popup').classList.remove('show');
+  currentSet = Math.floor(Math.random() * 3) + 1;
+  document.getElementById('setNum').textContent = 'Set #' + currentSet;
+  showPage('startPage');
+}
+
+
+// STEP 17 — HELPER: show a message box
+
+function showMsg(id, text) {
+  var el = document.getElementById(id);
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+// STEP 18 — AUTO LOGIN if session exists
+
+window.onload = function() {
+  var savedUser = localStorage.getItem('session');
+  if (savedUser) {
+    var users = JSON.parse(localStorage.getItem('users') || '{}');
+    if (users[savedUser]) {
+      currentUser = users[savedUser];
+      currentSet  = Math.floor(Math.random() * 3) + 1;
+      document.getElementById('welcomeName').textContent = currentUser.name;
+      document.getElementById('setNum').textContent = 'Set #' + currentSet;
+      showPage('startPage');
+    }
+  }
+};
+</script>
+</body>
+</html>
